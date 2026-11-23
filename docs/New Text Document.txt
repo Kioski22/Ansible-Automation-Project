@@ -1,0 +1,1 @@
+ansible syntax checker only checks the actual syntax of your yml file and will not check the values if it make sense or not 
