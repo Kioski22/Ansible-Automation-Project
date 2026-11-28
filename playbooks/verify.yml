@@ -1,0 +1,55 @@
+---
+- name: Health check - VyOS routers
+  hosts: vyos
+  gather_facts: false
+
+  tasks:
+    - name: Read the router configuration
+      vyos.vyos.vyos_command:
+        commands:
+          - show configuration commands
+      register: vyos_cfg
+
+    - name: Check the router follows the standard
+      vars:
+        want_hostname: "set system host-name '{{ inventory_hostname }}'"
+        want_syslog: "set system syslog remote {{ syslog_server }} facility all level 'notice'"
+        want_banner: "set system login banner pre-login '{{ banner_text }}'"
+        want_ntp: "{{ ntp_servers | map('regex_replace', '^(.*)$', 'set service ntp server \\1') | list }}"
+      ansible.builtin.assert:
+        that:
+          - want_hostname in vyos_cfg.stdout[0]
+          - want_syslog in vyos_cfg.stdout[0]
+          - want_banner in vyos_cfg.stdout[0]
+          - want_ntp | select('in', vyos_cfg.stdout[0]) | list | length == ntp_servers | length
+        success_msg: "{{ inventory_hostname }} is healthy"
+        fail_msg: "{{ inventory_hostname }} does not match the standard"
+
+- name: Health check - MikroTik CHR
+  hosts: routeros
+  gather_facts: false
+
+  tasks:
+    - name: Read the CHR settings
+      community.routeros.command:
+        commands:
+          - /system identity print
+          - /system ntp client print
+          - /system ntp client servers print
+          - /system logging action print
+          - /system note print
+      register: chr_cfg
+      changed_when: false
+      check_mode: false
+
+    - name: Check the CHR follows the standard
+      ansible.builtin.assert:
+        that:
+          - "'name: CHR' in chr_cfg.stdout[0]"
+          - "'enabled: yes' in chr_cfg.stdout[1]"
+          - "'time1.vyos.net' in chr_cfg.stdout[2]"
+          - "('remote=' ~ syslog_server) in chr_cfg.stdout[3]"
+          - "('note: ' ~ banner_text) in (chr_cfg.stdout_lines[4] | map('trim') | list)"
+          - "'show-at-cli-login: yes' in chr_cfg.stdout[4]"
+        success_msg: "{{ inventory_hostname }} is healthy"
+        fail_msg: "{{ inventory_hostname }} does not match the standard"

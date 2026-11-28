@@ -1,0 +1,35 @@
+- name: Facts report - VyOS
+  hosts: vyos
+  gather_facts: false
+  tasks:
+    - name: Collect version, hostname, uptime
+      vyos.vyos.vyos_command:
+        commands:
+          - show version
+          - show host name
+          - show system uptime
+      register: facts_out
+
+    - name: Save report on the control node
+      ansible.builtin.copy:
+        content: "{{ facts_out.stdout | join('\n\n') }}"
+        dest: "{{ playbook_dir }}/../reports/{{ inventory_hostname }}.txt"
+      delegate_to: localhost
+
+- name: Facts report - RouterOS
+  hosts: routeros
+  gather_facts: false
+  tasks:
+    - name: Collect identity and resource info
+      community.routeros.command:
+        commands:
+          - /system identity print
+          - /system resource print
+      register: facts_out
+      changed_when: false
+
+    - name: Save report on the control node
+      ansible.builtin.copy:
+        content: "{{ facts_out.stdout | join('\n\n') }}"
+        dest: "{{ playbook_dir }}/../reports/{{ inventory_hostname }}.txt"
+      delegate_to: localhost

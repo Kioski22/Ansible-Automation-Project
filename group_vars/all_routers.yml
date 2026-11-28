@@ -1,0 +1,7 @@
+---
+syslog_server: 10.0.100.10
+ntp_servers:
+  - time1.vyos.net
+  - time2.vyos.net
+  - time3.vyos.net
+banner_text: "Authorized access only. All changes must be documented."

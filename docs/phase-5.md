@@ -13,7 +13,8 @@
 - Why would I keep Ansible backups when Oxidized already backs up the routers
 
 ## Evidence
-- phase5-backups.png
+- ![Router configuration backups](../screenshots/phase5-backups.png)
+  - The backup directory contains dated folders and separate configuration files for each router.
 
 ## In my own words
 

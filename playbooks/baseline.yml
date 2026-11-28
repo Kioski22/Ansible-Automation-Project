@@ -1,0 +1,91 @@
+---
+- name: Pre-flight - check the variables
+  hosts: all_routers
+  gather_facts: false
+  run_once: true
+
+  tasks:
+    - name: Banner text must not be empty or start/end with a space
+      ansible.builtin.assert:
+        that:
+          - banner_text | length > 0
+          - banner_text == (banner_text | trim)
+        success_msg: "banner_text looks clean"
+        fail_msg: "banner_text is empty or has a space at the start or end"
+
+- name: Baseline for VyOS routers
+  hosts: vyos
+  gather_facts: false
+
+  tasks:
+    - name: Apply the baseline standard
+      register: vyos_result
+      vyos.vyos.vyos_config:
+        lines:
+          - "set system host-name '{{ inventory_hostname }}'"
+          - "set system syslog remote {{ syslog_server }} facility all level 'notice'"
+          - "set system login banner pre-login '{{ banner_text }}'"
+
+    - name: Apply the NTP servers
+      vyos.vyos.vyos_config:
+        lines:
+          - "set service ntp server {{ item }}"
+      loop: "{{ ntp_servers }}"
+      register: ntp_result
+
+    - name: Save the config only if something changed
+      vyos.vyos.vyos_command:
+        commands:
+          - save
+      when: vyos_result.changed or ntp_result.changed
+
+
+
+- name: Baseline for MikroTik CHR
+  hosts: routeros
+  gather_facts: false
+
+  tasks:
+    - name: Read the NTP servers now
+      community.routeros.command:
+        commands:
+          - /system ntp client servers print
+      register: ntp_now
+      changed_when: false
+      check_mode: false
+
+    - name: Add the NTP server only if it is missing
+      community.routeros.command:
+        commands:
+          - /system ntp client servers add address=time1.vyos.net
+      when: "'time1.vyos.net' not in ntp_now.stdout[0]"
+
+    - name: Read the NTP client state
+      community.routeros.command:
+        commands:
+          - /system ntp client print
+      register: ntp_client
+      changed_when: false
+      check_mode: false
+
+    - name: Turn on the NTP client if it is off
+      community.routeros.command:
+        commands:
+          - /system ntp client set enabled=yes
+      when: "'enabled: yes' not in ntp_client.stdout[0]"
+
+    - name: Read the login note
+      community.routeros.command:
+        commands:
+          - /system note print
+      register: note_now
+      changed_when: false
+
+    - name: Write the banner if it is missing
+      community.routeros.command:
+        commands:
+          - '/system note set note="{{ banner_text }}" show-at-login=yes show-at-cli-login=yes'
+      when: >-
+        ('note: ' ~ banner_text) not in (note_now.stdout_lines[0] | map('trim') | list)
+        or 'show-at-login: yes' not in note_now.stdout[0]
+        or 'show-at-cli-login: yes' not in note_now.stdout[0]

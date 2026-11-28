@@ -1,0 +1,12 @@
+---
+- name: Prove the vault works
+  hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: Check the secret is loaded, without showing it
+      ansible.builtin.assert:
+        that:
+          - vault_demo_secret is defined
+          - vault_demo_secret | length > 0
+        success_msg: "The vault secret was decrypted and loaded"

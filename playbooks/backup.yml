@@ -1,0 +1,37 @@
+- name: Backup - VyOS
+  hosts: vyos
+  gather_facts: false
+  vars:
+    backup_dir: "{{ playbook_dir }}/../backups/{{ now(fmt='%Y-%m-%d') }}"
+  tasks:
+    - name: Save VyOS config to a file
+      vyos.vyos.vyos_config:
+        backup: true
+        backup_options:
+          dir_path: "{{ backup_dir }}"
+          filename: "{{ inventory_hostname }}.cfg"
+
+- name: Backup - RouterOS
+  hosts: routeros
+  gather_facts: false
+  vars:
+    backup_dir: "{{ playbook_dir }}/../backups/{{ now(fmt='%Y-%m-%d') }}"
+  tasks:
+    - name: Make sure the dated folder exists
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+      delegate_to: localhost
+
+    - name: Export the RouterOS config
+      community.routeros.command:
+        commands:
+          - /export
+      register: export_out
+      changed_when: false
+
+    - name: Save it to a file
+      ansible.builtin.copy:
+        content: "{{ export_out.stdout[0] }}"
+        dest: "{{ backup_dir }}/{{ inventory_hostname }}.rsc"
+      delegate_to: localhost

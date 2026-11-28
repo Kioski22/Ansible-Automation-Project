@@ -13,8 +13,10 @@ Ask every router about itself (version, hostname, uptime) without changing anyth
 - Noticed: the CHR task needed changed_when: false, otherwise RouterOS reports "changed" even for a read-only look.
 
 ## Evidence
-- phase4-facts-report.png
-- phase4-play-recap.png
+- ![Facts report files](../screenshots/phase4-facts-report.png)
+  - The report files are saved on ansible-ctl and contain the VyOS version, hostname, uptime, and system information.
+- ![Facts play recap](../screenshots/phase4-play-recap.png)
+  - The play recap shows both the VyOS and MikroTik facts plays completing without failures.
 
 ## In my own words
 Why does the file have two plays instead of one?

@@ -9,10 +9,14 @@
 -  The dry run crashed with 'dict' has no attribute 'stdout'. Fix: check_mode: false on the 3 read tasks.
 - Run 2 showed changed on VyOS even though nothing needed changing. The command list was empty ("commands": []), the router's compare saved said no changes, and the cause was how save: true is checked. Fix: a separate save task that runs only when something changed.
 ## Evidence
-- phase6-check-diff.png
-- phase6-run1.png
-- phase6-run2.png
-- phase6-banner-vyos.png
+- ![Phase 6 first baseline run](../screenshots/phase6-run1.png)
+  - The first run applies the baseline to the VyOS routers and MikroTik CHR.
+- ![Phase 6 idempotency proof](../screenshots/phase6-idempotency-proof.png)
+  - A repeated run is largely unchanged, demonstrating that the baseline is idempotent.
+- ![VyOS login banner](../screenshots/phase6-vyos-banner.png)
+  - The VyOS login screen shows the configured post-login documentation banner.
+- ![CHR login banner](../screenshots/phase6-chr-banner.png)
+  - The MikroTik CHR login screen shows the configured authorized-access banner.
 
 ## Limits: CHR NTP status is waiting (no internet), and the new save task has only been skipped so far, never run for a real change.
 
